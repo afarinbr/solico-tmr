@@ -1,11 +1,11 @@
-const CACHE_NAME = 'tmr-app-v39-20261214';
+const CACHE_NAME = 'tmr-app-v40-20261214';
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './service-worker.js',
-  './css/app.css?v=20261214-v20',
+  './css/app.css?v=20261214-v21',
   './js/app.js?v=20261214-v23',
   './data/products.enc',
   './data/categories.json',
