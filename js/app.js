@@ -552,6 +552,7 @@ function renderBusinesses() {
     const grid = document.getElementById('businessGrid');
     if (!grid) return;
     grid.innerHTML = '';
+    grid.dataset.count = String(BUSINESS_LIST.length);
 
     BUSINESS_LIST.forEach(b => {
         const count = allProducts.filter(p => (p.business || '').trim() === b.name).length;
@@ -605,6 +606,7 @@ function selectBusiness(bizName) {
         grid.appendChild(card);
     });
 
+    grid.dataset.count = String(grid.children.length);
     switchView('viewCategories');
 }
 
