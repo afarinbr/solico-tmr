@@ -109,7 +109,7 @@ window.__offlineBack = function () {
     const active = document.querySelector('.view-section.active');
     const id = active ? active.id : '';
     if (id === 'viewFlashcards' || id === 'viewEmpty') { backFromCards(); return true; }
-    if (id === 'viewCategories') { openHome(); return true; }
+    if (id === 'viewCategories') { const b = document.getElementById('catBackBtn'); if (b) b.click(); else openHome(); return true; }
     return false;
 };
 `);

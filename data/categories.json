@@ -112,7 +112,25 @@
   {
     "category_id": "23",
     "category_name": "تغذیه کودک",
-    "business": "سلامت"
+    "business": "سلامت",
+    "subcategories": [
+      {
+        "name": "شیر خشک",
+        "icon": "🍼"
+      },
+      {
+        "name": "شیر غنی شده",
+        "icon": "🥛"
+      },
+      {
+        "name": "غذای آماده",
+        "icon": "🥣"
+      },
+      {
+        "name": "آب",
+        "icon": "💧"
+      }
+    ]
   },
   {
     "category_id": "24",
@@ -127,7 +145,17 @@
   {
     "category_id": "26",
     "category_name": "کاله پرو",
-    "business": "سلامت"
+    "business": "سلامت",
+    "subcategories": [
+      {
+        "name": "غذای ورزشکاران",
+        "icon": "🥗"
+      },
+      {
+        "name": "مکمل",
+        "icon": "💪"
+      }
+    ]
   },
   {
     "category_id": "27",

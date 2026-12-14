@@ -91,10 +91,24 @@ const CATEGORIES_TAXONOMY = [
     { id: 20, business: 'کاپو', name: 'پیتزا', icon: '🍕' },
     { id: 21, business: 'کاپو', name: 'ساندویچ', icon: '🥪' },
     { id: 22, business: 'کاپو', name: 'نان پیتزا', icon: '🫓' },
-    { id: 23, business: 'سلامت', name: 'تغذیه کودک', icon: '🍼' },
+    {
+        id: 23, business: 'سلامت', name: 'تغذیه کودک', icon: '🍼',
+        subcategories: [
+            { name: 'شیر خشک', icon: '🍼' },
+            { name: 'شیر غنی شده', icon: '🥛' },
+            { name: 'غذای آماده', icon: '🥣' },
+            { name: 'آب', icon: '💧' }
+        ]
+    },
     { id: 24, business: 'سلامت', name: 'سلینو', icon: '🌾' },
     { id: 25, business: 'سلامت', name: 'قهوه', icon: '☕' },
-    { id: 26, business: 'سلامت', name: 'کاله پرو', icon: '💪' },
+    {
+        id: 26, business: 'سلامت', name: 'کاله پرو', icon: '💪',
+        subcategories: [
+            { name: 'غذای ورزشکاران', icon: '🥗' },
+            { name: 'مکمل', icon: '💪' }
+        ]
+    },
     { id: 27, business: 'بستنی', name: 'فله', icon: '🍨' },
     { id: 28, business: 'بستنی', name: 'اقتصادی', icon: '🍦' },
     { id: 29, business: 'بستنی', name: 'کیک دسر انجمادی', icon: '🎂' },
@@ -127,6 +141,8 @@ let currentProducts = [];
 let currentIndex = 0;
 let selectedBusiness = '';
 let selectedCategory = '';
+let selectedCategoryId = null;
+let selectedSubCategory = '';
 let isSearching = false;
 let favOnly = false;
 let viewMode = 'card'; // 'card' | 'list'
@@ -325,6 +341,7 @@ function populateProductsCatalog(rawProducts) {
             image: p.image || (p.image_urls ? p.image_urls.split('|')[0].trim() : ''),
             business: p.business || cat.business || '',
             category_name: p.category_name || cat.category_name || '',
+            sub_category: (p.sub_category || '').trim(),
             claims: splitPipes(p.claims),
             targets: splitPipes(p.targets),
             tips: splitPipes(p.tips),
@@ -536,6 +553,8 @@ function openHome() {
     }
     selectedBusiness = '';
     selectedCategory = '';
+    selectedCategoryId = null;
+    selectedSubCategory = '';
     isSearching = false;
     favOnly = false;
     const favBtn = document.getElementById('favBtn');
@@ -573,7 +592,17 @@ function renderBusinesses() {
 // Render Categories View
 function selectBusiness(bizName) {
     selectedBusiness = bizName;
+    selectedCategory = '';
+    selectedCategoryId = null;
+    selectedSubCategory = '';
     applyTheme(bizName);
+
+    const catBackBtn = document.getElementById('catBackBtn');
+    if (catBackBtn) {
+        catBackBtn.innerText = '‹ همه گروه‌ها';
+        catBackBtn.onclick = () => openHome();
+    }
+
     const breadcrumb = document.getElementById('catBreadcrumb');
     if (breadcrumb) breadcrumb.innerText = bizName;
     const grid = document.getElementById('categoryGrid');
@@ -610,14 +639,64 @@ function selectBusiness(bizName) {
     switchView('viewCategories');
 }
 
-// Render Products (Flashcard / List View)
+// Render Sub-Categories (if present) or Products (Flashcard / List View)
 function selectCategory(catName, catId) {
+    const catObj = CATEGORIES_TAXONOMY.find(c =>
+        (catId != null && String(c.id) === String(catId)) ||
+        (c.name === catName && (!selectedBusiness || c.business === selectedBusiness))
+    );
+
     selectedCategory = catName;
+    selectedCategoryId = catObj ? catObj.id : (catId ?? null);
+    selectedSubCategory = '';
     isSearching = false;
+
+    if (catObj && Array.isArray(catObj.subcategories) && catObj.subcategories.length > 0) {
+        const bizName = selectedBusiness || catObj.business;
+        selectedBusiness = bizName;
+        applyTheme(bizName);
+
+        const catBackBtn = document.getElementById('catBackBtn');
+        if (catBackBtn) {
+            catBackBtn.innerText = `‹ ${bizName}`;
+            catBackBtn.onclick = () => selectBusiness(bizName);
+        }
+
+        const breadcrumb = document.getElementById('catBreadcrumb');
+        if (breadcrumb) breadcrumb.innerText = `${bizName} › ${catName}`;
+
+        const grid = document.getElementById('categoryGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        grid.classList.remove('grid-fit-5', 'compact-grid');
+
+        catObj.subcategories.forEach(sub => {
+            const count = allProducts.filter(p => {
+                const matchBiz = (p.business || '').trim() === bizName;
+                const matchCat = (p.category_name || '').trim() === catName || (String(p.category_id) === String(catObj.id));
+                const matchSub = (p.sub_category || '').trim() === sub.name;
+                return matchBiz && matchCat && matchSub && (!favOnly || favorites.includes(String(p.id)));
+            }).length;
+
+            const card = document.createElement('div');
+            card.className = 'category-card';
+            card.onclick = () => selectSubCategory(catName, catObj.id, sub.name);
+            card.innerHTML = `
+                <div class="cat-icon">${sub.icon || '📦'}</div>
+                <div class="cat-name">${sub.name}</div>
+                <div class="cat-count">${count} محصول</div>
+            `;
+            grid.appendChild(card);
+        });
+
+        grid.dataset.count = String(grid.children.length);
+        switchView('viewCategories');
+        return;
+    }
 
     let list = allProducts.filter(p => {
         const matchBiz = !selectedBusiness || (p.business || '').trim() === selectedBusiness;
-        const matchCat = (p.category_name || '').trim() === catName || (String(p.category_id) === String(catId));
+        const matchCat = (p.category_name || '').trim() === catName || (catId != null && String(p.category_id) === String(catId));
         return matchBiz && matchCat;
     });
 
@@ -639,11 +718,44 @@ function selectCategory(catName, catId) {
     switchView('viewFlashcards');
 }
 
+function selectSubCategory(catName, catId, subName) {
+    selectedCategory = catName;
+    selectedCategoryId = catId ?? selectedCategoryId;
+    selectedSubCategory = subName;
+    isSearching = false;
+
+    let list = allProducts.filter(p => {
+        const matchBiz = !selectedBusiness || (p.business || '').trim() === selectedBusiness;
+        const matchCat = (p.category_name || '').trim() === catName || (catId != null && String(p.category_id) === String(catId));
+        const matchSub = (p.sub_category || '').trim() === subName;
+        return matchBiz && matchCat && matchSub;
+    });
+
+    if (favOnly) {
+        list = list.filter(p => favorites.includes(String(p.id)));
+    }
+
+    if (list.length === 0) {
+        document.getElementById('emptyMsg').innerText = favOnly
+            ? `هیچ محصول علاقه‌مندی در زیردسته «${subName}» وجود ندارد.`
+            : `هیچ محصولی در زیردسته «${subName}» موجود نیست.`;
+        switchView('viewEmpty');
+        return;
+    }
+
+    currentProducts = list;
+    currentIndex = 0;
+    renderActiveView();
+    switchView('viewFlashcards');
+}
+
 function backFromCards() {
     if (isSearching) {
         openHome();
     } else if (favOnly && !selectedBusiness && !selectedCategory) {
         openHome();
+    } else if (selectedSubCategory && selectedCategory) {
+        selectCategory(selectedCategory, selectedCategoryId);
     } else if (selectedBusiness) {
         selectBusiness(selectedBusiness);
     } else {
@@ -701,14 +813,21 @@ function renderActiveView() {
         applyTheme(selectedBusiness);
     }
 
+    const cardBackBtn = document.getElementById('cardBackBtn');
+    if (cardBackBtn) {
+        cardBackBtn.innerText = isSearching ? '‹ خانه' : (selectedSubCategory ? '‹ زیردسته‌ها' : '‹ دسته‌ها');
+    }
+
     const breadcrumb = document.getElementById('productBreadcrumb');
     if (breadcrumb) {
-        if (selectedBusiness && selectedCategory) {
+        if (selectedBusiness && selectedCategory && selectedSubCategory) {
+            breadcrumb.innerText = `${selectedBusiness} › ${selectedCategory} › ${selectedSubCategory}`;
+        } else if (selectedBusiness && selectedCategory) {
             breadcrumb.innerText = `${selectedBusiness} › ${selectedCategory}`;
         } else if (selectedCategory) {
             breadcrumb.innerText = selectedCategory;
         } else if (p) {
-            breadcrumb.innerText = `${p.business || ''} › ${p.category_name || ''}`;
+            breadcrumb.innerText = `${p.business || ''} › ${p.category_name || ''}${p.sub_category ? ' › ' + p.sub_category : ''}`;
         }
     }
 
@@ -734,7 +853,10 @@ function renderCard() {
 
     const breadcrumb = document.getElementById('productBreadcrumb');
     if (breadcrumb) {
-        breadcrumb.innerText = `${p.business || selectedBusiness || ''} › ${p.category_name || selectedCategory || ''}`;
+        const biz = p.business || selectedBusiness || '';
+        const cat = p.category_name || selectedCategory || '';
+        const sub = p.sub_category || selectedSubCategory || '';
+        breadcrumb.innerText = `${biz} › ${cat}${sub ? ' › ' + sub : ''}`;
     }
 
     const isFav = favorites.includes(String(p.id));
@@ -816,7 +938,8 @@ function renderList() {
 
     const breadcrumb = document.getElementById('productBreadcrumb');
     if (breadcrumb) {
-        breadcrumb.innerText = `${selectedBusiness ? selectedBusiness + ' › ' : ''}${selectedCategory || 'محصولات'}`;
+        const subPart = selectedSubCategory ? ` › ${selectedSubCategory}` : '';
+        breadcrumb.innerText = `${selectedBusiness ? selectedBusiness + ' › ' : ''}${selectedCategory || 'محصولات'}${subPart}`;
     }
 
     if (currentProducts.length === 0) {
@@ -845,6 +968,7 @@ function renderList() {
                     <div class="product-list-badges">
                         ${p.weights ? `<span class="product-badge weight">⚖️ ${p.weights}</span>` : ''}
                         ${p.category_name ? `<span class="product-badge category">${p.category_name}</span>` : ''}
+                        ${p.sub_category ? `<span class="product-badge category">${p.sub_category}</span>` : ''}
                     </div>
                 </div>
                 <div class="product-list-actions">
@@ -942,7 +1066,9 @@ function toggleFavOnly() {
     
     if (favOnly) {
         let favList = allProducts.filter(p => favorites.includes(String(p.id)));
-        if (selectedCategory) {
+        if (selectedSubCategory && selectedCategory) {
+            favList = favList.filter(p => (p.category_name || '').trim() === selectedCategory && (p.sub_category || '').trim() === selectedSubCategory);
+        } else if (selectedCategory) {
             favList = favList.filter(p => (p.category_name || '').trim() === selectedCategory);
         } else if (selectedBusiness) {
             favList = favList.filter(p => (p.business || '').trim() === selectedBusiness);
@@ -960,8 +1086,10 @@ function toggleFavOnly() {
         renderActiveView();
         switchView('viewFlashcards');
     } else {
-        if (selectedCategory) {
-            selectCategory(selectedCategory);
+        if (selectedSubCategory && selectedCategory) {
+            selectSubCategory(selectedCategory, selectedCategoryId, selectedSubCategory);
+        } else if (selectedCategory) {
+            selectCategory(selectedCategory, selectedCategoryId);
         } else if (selectedBusiness) {
             selectBusiness(selectedBusiness);
         } else {
@@ -991,9 +1119,10 @@ function handleSearch(query) {
     }
 
     isSearching = true;
+    selectedSubCategory = '';
     const q = query.toLowerCase();
     let matches = allProducts.filter(p => {
-        const fullText = [p.title, p.sku, p.business, p.category_name, p.slogan, p.ingredients, p.competitor]
+        const fullText = [p.title, p.sku, p.business, p.category_name, p.sub_category, p.slogan, p.ingredients, p.competitor]
             .join(' ').toLowerCase();
         return fullText.includes(q);
     });
@@ -1100,7 +1229,7 @@ function openReportModal(product = null) {
     if (bannerThumb) bannerThumb.src = p.image || fallbackSvg;
     if (bannerTitle) bannerTitle.innerText = p.title || p.product_name_raw || 'بدون نام';
     if (bannerSku) bannerSku.innerText = `SKU: ${p.sku || 'نامشخص'}`;
-    if (bannerCat) bannerCat.innerText = `${p.business || '-'} › ${p.category_name || '-'}`;
+    if (bannerCat) bannerCat.innerText = `${p.business || '-'} › ${p.category_name || '-'}${p.sub_category ? ' › ' + p.sub_category : ''}`;
 
     // Reset views: Show Step 1, hide others
     const viewCat = document.getElementById('repViewCategories');
@@ -1462,11 +1591,13 @@ function populateCategorySubform(p) {
     const curCatDisplay = document.getElementById('repCurCatDisplay');
     const buSelect = document.getElementById('repSelectBU');
     const catSelect = document.getElementById('repSelectCategory');
+    const subCatWrap = document.getElementById('repSubCategoryWrap');
+    const subCatSelect = document.getElementById('repSelectSubCategory');
     const customWrap = document.getElementById('repCustomCategoryWrap');
     const customInput = document.getElementById('repCustomCategoryInput');
 
     if (curCatDisplay) {
-        curCatDisplay.innerText = `${p.business || 'نامشخص'} › ${p.category_name || 'نامشخص'} (شناسه: ${p.category_id || '-'})`;
+        curCatDisplay.innerText = `${p.business || 'نامشخص'} › ${p.category_name || 'نامشخص'}${p.sub_category ? ' › ' + p.sub_category : ''} (شناسه: ${p.category_id || '-'})`;
     }
 
     if (!buSelect || !catSelect) return;
@@ -1482,11 +1613,32 @@ function populateCategorySubform(p) {
         buSelect.value = p.business;
     }
 
+    function syncSubCategories() {
+        if (!subCatWrap || !subCatSelect) return;
+        const selCatVal = catSelect.value;
+        const catObj = CATEGORIES_TAXONOMY.find(c => String(c.id) === String(selCatVal));
+        if (catObj && Array.isArray(catObj.subcategories) && catObj.subcategories.length > 0) {
+            subCatSelect.innerHTML = `
+                <option value="">-- انتخاب زیردسته صحیح --</option>
+                ${catObj.subcategories.map(s => `<option value="${s.name}">${s.icon || ''} ${s.name}</option>`).join('')}
+                <option value="OTHER">سایر / زیردسته جدید (Other)</option>
+            `;
+            if (String(p.category_id) === String(selCatVal) && p.sub_category) {
+                subCatSelect.value = p.sub_category;
+            }
+            subCatWrap.style.display = 'block';
+        } else {
+            subCatSelect.innerHTML = '';
+            subCatWrap.style.display = 'none';
+        }
+    }
+
     function syncCategories() {
         const selectedBU = buSelect.value;
         if (selectedBU === 'OTHER') {
             catSelect.innerHTML = `<option value="OTHER">سایر / دسته‌بندی جدید (Other)</option>`;
             catSelect.value = 'OTHER';
+            syncSubCategories();
             if (customWrap) customWrap.style.display = 'block';
             return;
         }
@@ -1502,12 +1654,14 @@ function populateCategorySubform(p) {
             catSelect.value = String(p.category_id);
         }
 
+        syncSubCategories();
         checkCustomField();
     }
 
     function checkCustomField() {
         if (!customWrap) return;
-        if (buSelect.value === 'OTHER' || catSelect.value === 'OTHER') {
+        const subIsOther = subCatSelect && subCatSelect.value === 'OTHER';
+        if (buSelect.value === 'OTHER' || catSelect.value === 'OTHER' || subIsOther) {
             customWrap.style.display = 'block';
         } else {
             customWrap.style.display = 'none';
@@ -1515,7 +1669,13 @@ function populateCategorySubform(p) {
     }
 
     buSelect.onchange = syncCategories;
-    catSelect.onchange = checkCustomField;
+    catSelect.onchange = () => {
+        syncSubCategories();
+        checkCustomField();
+    };
+    if (subCatSelect) {
+        subCatSelect.onchange = checkCustomField;
+    }
 
     syncCategories();
     if (customInput) customInput.value = '';
@@ -1946,22 +2106,31 @@ async function submitSingleReport() {
     } else if (currentReportCategory === 'WRONG_CATEGORY') {
         const buSelect = document.getElementById('repSelectBU');
         const catSelect = document.getElementById('repSelectCategory');
+        const subCatSelect = document.getElementById('repSelectSubCategory');
         const customCat = (document.getElementById('repCustomCategoryInput')?.value || '').trim();
         const selBU = buSelect?.value || '';
         const selCatVal = catSelect?.value || '';
+        const selSubVal = subCatSelect?.value || '';
         const selCatOption = catSelect?.selectedOptions ? catSelect.selectedOptions[0] : null;
         const selCatName = selCatOption ? selCatOption.getAttribute('data-name') || selCatVal : '';
 
         payload.target_csv_columns.push('category_id');
         payload.current_values_json['category_id'] = p.category_id;
         payload.current_values_json['business_unit'] = p.business;
+        if (p.sub_category) {
+            payload.current_values_json['sub_category'] = p.sub_category;
+        }
 
         payload.suggested_replacements_json['business_unit'] = selBU;
         payload.suggested_replacements_json['category_id'] = (selCatVal && selCatVal !== 'OTHER') ? (Number(selCatVal) || selCatVal) : 'OTHER';
+        if (selSubVal) {
+            payload.target_csv_columns.push('sub_category');
+            payload.suggested_replacements_json['sub_category'] = selSubVal;
+        }
         payload.suggested_replacements_json['category_name'] = selCatName;
         payload.suggested_replacements_json['custom_category_other'] = customCat;
 
-        if (selBU || selCatVal || customCat) {
+        if (selBU || selCatVal || selSubVal || customCat) {
             hasValidInput = true;
         }
 

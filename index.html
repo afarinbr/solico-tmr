@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>سامانه آموزش تعاملی سولیکو کاله</title>
-    <link rel="stylesheet" href="./css/app.css?v=20261214-v21">
+    <link rel="stylesheet" href="./css/app.css?v=20261214-v22">
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#0284c7">
     <meta name="mobile-web-app-capable" content="yes">
@@ -96,7 +96,7 @@
         <!-- 2. Categories View -->
         <section class="view-section" id="viewCategories">
             <div class="top-nav-bar">
-                <button class="btn-back" onclick="openHome()">‹ همه گروه‌ها</button>
+                <button class="btn-back" id="catBackBtn" onclick="openHome()">‹ همه گروه‌ها</button>
                 <div class="breadcrumb" id="catBreadcrumb"></div>
                 <div style="width:20px;"></div>
             </div>
@@ -507,6 +507,10 @@
                             <label class="rep-label">دسته‌بندی صحیح:</label>
                             <select class="rep-select" id="repSelectCategory"></select>
                         </div>
+                        <div class="rep-form-row" id="repSubCategoryWrap" style="display:none;">
+                            <label class="rep-label">زیردسته صحیح:</label>
+                            <select class="rep-select" id="repSelectSubCategory"></select>
+                        </div>
                         <div class="rep-form-row" id="repCustomCategoryWrap" style="display:none;">
                             <label class="rep-label">نام گروه یا دسته‌بندی پیشنهادی (جدید):</label>
                             <input type="text" class="rep-input" id="repCustomCategoryInput" placeholder="مثال: نوشیدنی عملکردی، سس تخصصی...">
@@ -613,7 +617,7 @@
     <script>
         window.SOLICO_REPORT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbw9Tgu6HZfVz0-HWLOJ-c8oRysY515Oi5sLWaLvuoQCUYg17QtW2wmCtiRi7s_AbP__HA/exec';
     </script>
-    <script src="./js/app.js?v=20261214-v23"></script>
+    <script src="./js/app.js?v=20261214-v25"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
