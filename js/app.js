@@ -513,26 +513,11 @@ async function init() {
 
 let homeFrameHeight = 0;
 
-function lockHomeHeight(force = false) {
+function lockHomeHeight() {
     const frame = document.getElementById('appFrame') || document.querySelector('.app-frame');
-    const homeView = document.getElementById('viewHome');
-    if (!frame || !homeView) return;
-
-    if (homeView.classList.contains('active')) {
-        frame.style.height = '';
-        frame.style.minHeight = '';
-        const h = frame.offsetHeight;
-        if (h > 400 && (!homeFrameHeight || force)) {
-            homeFrameHeight = h;
-        }
-        if (homeFrameHeight > 0) {
-            frame.style.height = `${homeFrameHeight}px`;
-            frame.style.minHeight = `${homeFrameHeight}px`;
-        }
-    } else if (homeFrameHeight > 0) {
-        frame.style.height = `${homeFrameHeight}px`;
-        frame.style.minHeight = `${homeFrameHeight}px`;
-    }
+    if (!frame) return;
+    frame.style.height = '';
+    frame.style.minHeight = '';
 }
 
 function switchView(id) {

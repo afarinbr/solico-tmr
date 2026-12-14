@@ -42,10 +42,28 @@ function decrypt(buf, pass) {
 // ---------- 1. copy site ----------
 const fontsUsed = new Set([...fs.readFileSync(path.join(siteDir, 'css', 'app.css'), 'utf8')
   .matchAll(/fonts\/([\w.-]+\.(?:ttf|woff2?|otf))/g)].map((m) => m[1]));
+const SKIP_DIRS = ['.git', '.github', 'node_modules', 'offline-app', 'admin', 'google-apps-script', 'scripts', 'tmr-training', 'assets/screenshots'];
+const SKIP_FILES = new Set([
+  'service-worker.js',
+  'data/products.enc',
+  'assets/products.csv',
+  'App_Logo.png',
+  'encrypt-products.js',
+  'google-apps-script-webhook.js',
+  'apply_capo_replacement.py',
+  'theme-corporate.html',
+  'theme-vibrant.html',
+  'web.config.xml',
+  'js/app.current.js',
+]);
 const skip = (rel) => {
   const p = rel.split(path.sep).join('/');
-  return p.startsWith('.git') || p === 'service-worker.js' || p === 'data/products.enc' ||
-    (p.startsWith('css/fonts/') && !fontsUsed.has(path.basename(p)));
+  if (!p) return false;
+  if (SKIP_DIRS.some((d) => p === d || p.startsWith(d + '/'))) return true;
+  if (SKIP_FILES.has(p)) return true;
+  if (/\.(md|ps1|bat|py)$/i.test(p)) return true;
+  if (p.startsWith('css/fonts/') && !fontsUsed.has(path.basename(p))) return true;
+  return false;
 };
 fs.rmSync(outWww, { recursive: true, force: true });
 fs.cpSync(siteDir, outWww, { recursive: true, filter: (src) => !skip(path.relative(siteDir, src)) });
@@ -68,6 +86,13 @@ patch('js/app.js', `    const encryptedBuffer = await fetchEncryptedProducts();
     const rawProducts = await response.json();`);
 patch('js/app.js', "    const savedPass = sessionStorage.getItem('solico_auth_pass');",
   "    const savedPass = 'offline'; // offline APK: always unlocked");
+patch('js/app.js', `            updateFavBadge();
+            openHome();
+            return;`,
+`            updateFavBadge();
+            openHome();
+            if (typeof flushPendingReports === 'function') flushPendingReports();
+            return;`);
 patch('js/app.js', `        } catch (e) {
             sessionStorage.removeItem('solico_auth_pass');
         }`,
@@ -80,6 +105,7 @@ fs.appendFileSync(path.join(outWww, 'js', 'app.js'), `
 
 // Offline APK: Android back button; returns true when handled inside the app
 window.__offlineBack = function () {
+    if (typeof isReportModalOpen !== 'undefined' && isReportModalOpen) { closeReportModal(); return true; }
     const active = document.querySelector('.view-section.active');
     const id = active ? active.id : '';
     if (id === 'viewFlashcards' || id === 'viewEmpty') { backFromCards(); return true; }
